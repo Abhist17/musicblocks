@@ -229,6 +229,7 @@ class Turtle {
         this.doWait(0);
         this.endOfClampSignals = {};
         this._backwardClampBoundaries = [];
+        this.endOfClampBlocks = {};
         this.butNotThese = {};
 
         this.embeddedGraphicsPending = 0;
@@ -615,6 +616,8 @@ Turtle.TurtleModel = class {
         // When we leave a clamp block, we need to dispatch a signal
         this.endOfClampSignals = {};
         this._backwardClampBoundaries = [];
+        // The block that set each of those signals (Logo.dispatchClampSignals)
+        this.endOfClampBlocks = {};
         // Don't dispatch these signals (when exiting note counter or
         // interval measure).
         this.butNotThese = {};
