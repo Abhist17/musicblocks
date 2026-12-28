@@ -922,17 +922,17 @@ describe("FlowBlocks integration", () => {
     });
 
     test.each(["runningLilypond", "runningAbc", "runningMxml"])(
-        "ForeverBlock notates a single pass as a repeat when %s",
+        "ForeverBlock stages its passes as a repeat when %s",
         flag => {
             const block = getBlock("forever");
             const turtle = activity.turtles.ithTurtle(0);
             turtle.singer.suppressOutput = true;
             turtle.queue = [new Queue(50, 1, 40, null)];
             logo[flag] = true;
-            logo.notation = { notationBeginRepeat: jest.fn() };
+            logo.notation = { notationBeginRepeat: jest.fn(() => 20) };
 
             // Nothing after a forever ever runs, so its pending flow is dropped.
-            expect(block.flow([35], logo, 0)).toEqual([35, 1]);
+            expect(block.flow([35], logo, 0)).toEqual([35, 20]);
             expect(logo.notation.notationBeginRepeat).toHaveBeenCalledWith(0);
             expect(turtle.queue).toEqual([]);
         }
@@ -972,7 +972,7 @@ describe("FlowBlocks integration", () => {
             turtle.singer.suppressOutput = true;
             turtle.queue = [queued];
             logo.runningLilypond = true;
-            logo.notation = { notationBeginRepeat: jest.fn() };
+            logo.notation = { notationBeginRepeat: jest.fn(() => 20) };
             logo.actions = {};
         });
 
@@ -1020,7 +1020,7 @@ describe("FlowBlocks integration", () => {
                 80: { name: "break", connections: [null, null] }
             };
             logo.actions = { chorus: 70, ending: 80 };
-            expect(block.flow([60], logo, 0)).toEqual([60, 1]);
+            expect(block.flow([60], logo, 0)).toEqual([60, 20]);
             expect(logo.notation.notationBeginRepeat).toHaveBeenCalledWith(0);
         });
 
@@ -1034,7 +1034,7 @@ describe("FlowBlocks integration", () => {
                 70: { name: "break", connections: [null, null] }
             };
             logo.actions = { chorus: 70 };
-            expect(block.flow([60], logo, 0)).toEqual([60, 1]);
+            expect(block.flow([60], logo, 0)).toEqual([60, 20]);
             expect(logo.notation.notationBeginRepeat).toHaveBeenCalledWith(0);
         });
 

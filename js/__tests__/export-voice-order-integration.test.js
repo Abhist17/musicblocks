@@ -27,7 +27,7 @@ global._ = str => str;
 global._THIS_IS_MUSIC_BLOCKS_ = true;
 global.NOINPUTERRORMSG = "No input";
 global.NOACTIONERRORMSG = "No action";
-global.Notation = jest.fn().mockImplementation(() => ({}));
+global.Notation = jest.fn().mockImplementation(() => ({ notationFoldRepeats: jest.fn() }));
 global.Synth = jest.fn().mockImplementation(() => ({}));
 global.Singer = { masterBPM: 240 };
 global.last = arr => arr[arr.length - 1];

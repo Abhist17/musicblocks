@@ -527,6 +527,52 @@ describe("Notation Class", () => {
             expect(notation._notationDrumStaging[turtle]).toEqual(["begin repeat"]);
         });
 
+        describe("folding a Forever loop", () => {
+            const turtle = "turtle1";
+            const run = (pass, drum = []) => {
+                const passes = notation.notationBeginRepeat(turtle);
+                for (let i = 0; i < passes; i++) {
+                    notation.doUpdateNotation([pass(i)], 4, turtle, false, drum);
+                }
+            };
+            const pitches = () =>
+                notation._notationStaging[turtle].map(e => (Array.isArray(e) ? e[0][0] : e));
+
+            it("keeps one pass when all passes are the same", () => {
+                notation.doUpdateNotation(["C4"], 4, turtle, false, []);
+                run(() => "D4", ["snare drum"]);
+                notation.notationEndSlur(turtle);
+                notation.notationFoldRepeats();
+                expect(pitches()).toEqual(["C4", "begin repeat", "D4", "end slur"]);
+                expect(notation._notationDrumStaging[turtle].filter(Array.isArray)).toHaveLength(2);
+            });
+
+            it("writes out every pass when only the last one differs", () => {
+                run(i => (i === 19 ? "E4" : "D4"), ["snare drum"]);
+                notation.notationFoldRepeats();
+                expect(pitches()).toEqual([...Array(19).fill("D4"), "E4"]);
+                // The drum staff has to stay as long as the melody.
+                expect(notation._notationDrumStaging[turtle]).toHaveLength(20);
+                expect(notation._notationDrumStaging[turtle]).not.toContain("begin repeat");
+            });
+
+            it("leaves no repeat from an outer loop around one that changes", () => {
+                notation.notationBeginRepeat(turtle);
+                notation.doUpdateNotation(["C4"], 4, turtle, false, []);
+                run(i => `C${i % 8}`);
+                notation.notationFoldRepeats();
+                expect(pitches()).toHaveLength(21);
+                expect(pitches()).not.toContain("begin repeat");
+            });
+
+            it("doesn't take printed text for a marker", () => {
+                notation._notationStaging[turtle].push("markup", "begin repeat");
+                notation.doUpdateNotation(["C4"], 4, turtle, false, []);
+                notation.notationFoldRepeats();
+                expect(pitches()).toEqual(["markup", "begin repeat", "C4"]);
+            });
+        });
+
         it("should insert tie", () => {
             const turtle = "turtle1";
             notation.notationInsertTie(turtle);

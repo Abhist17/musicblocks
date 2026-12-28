@@ -3854,6 +3854,10 @@ class Logo {
                     runTracker.logStats();
                 }
 
+                if (logo.runningLilypond || logo.runningAbc || logo.runningMxml) {
+                    logo.notation.notationFoldRepeats();
+                }
+
                 if (logo.runningLilypond) {
                     logo._exportNotationFinished = true;
                     try {

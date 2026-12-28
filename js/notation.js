@@ -31,6 +31,9 @@
 
 /* exported Notation */
 
+// How often a Forever loop is run for a score: enough to see whether its notes change.
+const FOREVERPASSES = 20;
+
 /**
  * Class for managing notations (used for lilypond, abc, etc).
  *
@@ -545,12 +548,56 @@ class Notation {
      * from the drum staging, so the marker goes there too.
      *
      * @param turtle
-     * @returns {void}
+     * @returns {number} how many passes of the section to stage for notationFoldRepeats
      */
     notationBeginRepeat(turtle) {
         this._notationStaging[turtle].push("begin repeat");
         this._notationDrumStaging[turtle].push("begin repeat");
         this._pickupPoint[turtle] = null;
+        return FOREVERPASSES;
+    }
+
+    /**
+     * Once a run has ended, keeps one pass of each Forever loop whose passes are all the
+     * same. A loop that changes (random notes, a counter, a scalar step) stays written
+     * out, and its repeat markers are removed.
+     *
+     * @returns {void}
+     */
+    notationFoldRepeats() {
+        // The text after "markup" is never a marker, whatever it says.
+        const isMarker = (entry, i, staged) =>
+            entry === "begin repeat" && !["markup", "markdown"].includes(staged[i - 1]);
+
+        for (const turtle in this._notationStaging) {
+            const loops = [this._notationStaging, this._notationDrumStaging]
+                .map(staging => staging[turtle] || [])
+                .filter(staged => staged.some(isMarker))
+                .map(staged => {
+                    // Only the innermost of nested forevers ever repeats.
+                    const start = staged.map(isMarker).lastIndexOf(true) + 1;
+                    const pass = Math.floor((staged.length - start) / FOREVERPASSES);
+                    return { staged, start, pass, end: start + pass * FOREVERPASSES };
+                });
+
+            // Markers such as "end slur" may follow the last pass, but no more notes.
+            const same = loops.every(
+                ({ staged, start, pass, end }) =>
+                    !staged.slice(end).some(Array.isArray) &&
+                    staged
+                        .slice(start + pass, end)
+                        .every((e, i) => JSON.stringify(e) === JSON.stringify(staged[start + i]))
+            );
+
+            for (const { staged, start, pass, end } of loops) {
+                if (same) {
+                    staged.splice(start + pass, end - start - pass);
+                } else {
+                    const kept = staged.filter((e, i) => !isMarker(e, i, staged));
+                    staged.splice(0, staged.length, ...kept);
+                }
+            }
+        }
     }
 
     /**

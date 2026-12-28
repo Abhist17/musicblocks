@@ -20,6 +20,7 @@
 // Setup global mocks BEFORE requiring the module
 global._ = str => str;
 global.Notation = jest.fn().mockImplementation(() => ({
+    notationFoldRepeats: jest.fn(),
     notationStaging: {},
     notationDrumStaging: {},
     pickupPoint: {},
